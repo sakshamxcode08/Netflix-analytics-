@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Netflix Analytics Platform</title>
+    <!-- Plotly.js -->
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar Navigation & Filters -->
+        <aside class="sidebar">
+            <div class="logo-container">
+                <div class="logo">NETFLIX <span>ANALYTICS</span></div>
+            </div>
+            
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" data-target="dashboard-view"><i class="fas fa-home"></i> Dashboard</a>
+                <a href="#" class="nav-item" data-target="explore-view"><i class="fas fa-compass"></i> Explore Catalog</a>
+                <a href="#" class="nav-item" data-target="watchlist-view"><i class="fas fa-bookmark"></i> My Watchlist <span id="watchlist-count" class="badge">0</span></a>
+            </nav>
+
+            <div class="sidebar-section filter-section" id="filter-container" style="display: none;">
+                <h3><i class="fas fa-filter"></i> Filters</h3>
+                
+                <div class="filter-group">
+                    <label>Content Type</label>
+                    <div class="type-toggles">
+                        <button class="type-btn active" data-type="">All</button>
+                        <button class="type-btn" data-type="Movie">Movies</button>
+                        <button class="type-btn" data-type="TV Show">TV Shows</button>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label>Genre</label>
+                    <select id="genre-filter" class="custom-select">
+                        <option value="">All Genres</option>
+                        <option value="Action">Action</option>
+                        <option value="Comedy">Comedy</option>
+                        <option value="Drama">Drama</option>
+                        <option value="Documentaries">Documentaries</option>
+                        <option value="Horror">Horror</option>
+                        <option value="Sci-Fi">Sci-Fi</option>
+                        <option value="Thrillers">Thrillers</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label>Release Year: <span id="year-display">2000 - 2024</span></label>
+                    <div class="range-slider">
+                        <input type="range" id="year-start" min="1950" max="2024" value="2000">
+                        <input type="range" id="year-end" min="1950" max="2024" value="2024">
+                    </div>
+                </div>
+                
+                <button id="apply-filters-btn" class="btn btn-primary w-100 mt-3">Apply Filters</button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Global Top Bar -->
+            <header class="top-bar">
+                <div class="search-wrapper">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" id="global-search" placeholder="Search for titles, actors, directors...">
+                </div>
+                <div class="top-actions">
+                    <button id="surprise-me-btn" class="btn btn-primary" style="margin-right: 15px; font-size: 0.85rem;"><i class="fas fa-random"></i> Surprise Me</button>
+                    <button id="refresh-data-btn" class="action-icon" title="Refresh Kaggle Data">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                    <div class="user-profile">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/0/0b/Netflix-avatar.png" alt="User">
+                    </div>
+                </div>
+            </header>
+
+            <!-- Loading Overlay -->
+            <div id="loading-overlay" class="loading-overlay" style="display: none;">
+                <div class="spinner"></div>
+                <p>Loading Data...</p>
+            </div>
+
+            <!-- VIEW 1: Dashboard (Default) -->
+            <div id="dashboard-view" class="view-section active">
+                <div class="hero-header">
+                    <h1>Platform Overview</h1>
+                    <p>Key performance indicators and content trends from the Netflix catalog.</p>
+                </div>
+
+                <!-- KPIs -->
+                <div class="kpi-grid" id="kpi-container">
+                    <!-- Injected via JS -->
+                </div>
+
+                <!-- AI Insights -->
+                <div class="insights-panel mt-4">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-magic"></i> AI Generated Insights</h2>
+                    </div>
+                    <div class="panel-body">
+                        <ul id="insights-list" class="insights-list">
+                            <!-- Injected via JS -->
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Charts Grid -->
+                <div class="charts-grid mt-4">
+                    <div class="chart-card">
+                        <h3>Content Growth Over Time</h3>
+                        <div id="growth-chart" class="plotly-container"></div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Content Type Split</h3>
+                        <div id="type-chart" class="plotly-container"></div>
+                    </div>
+                    <div class="chart-card span-2">
+                        <h3>Top 10 Genres</h3>
+                        <div id="genre-chart" class="plotly-container"></div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Top Actors by Appearances</h3>
+                        <div id="actor-chart" class="plotly-container"></div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Movie Duration Distribution</h3>
+                        <div id="duration-chart" class="plotly-container"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 2: Explore Catalog -->
+            <div id="explore-view" class="view-section" style="display: none;">
+                <div class="hero-header d-flex justify-content-between">
+                    <div>
+                        <h1>Explore Catalog</h1>
+                        <p>Browse the entire Netflix library using advanced filters.</p>
+                    </div>
+                    <div class="results-stats" style="display: flex; flex-direction: column; align-items: flex-end; gap: 10px;">
+                        <div>Showing <span id="current-results-count">0</span> items</div>
+                        <button id="download-csv-btn" class="btn btn-secondary" style="font-size: 0.8rem; padding: 5px 10px;"><i class="fas fa-download"></i> Download CSV</button>
+                    </div>
+                </div>
+
+                <div class="catalog-grid" id="catalog-container">
+                    <!-- Movie Cards Injected via JS -->
+                </div>
+                
+                <div class="pagination-controls mt-4" id="pagination-container">
+                    <!-- Pagination Injected via JS -->
+                </div>
+            </div>
+
+            <!-- VIEW 3: Watchlist -->
+            <div id="watchlist-view" class="view-section" style="display: none;">
+                <div class="hero-header">
+                    <h1>My Watchlist</h1>
+                    <p>Titles you've saved for later.</p>
+                </div>
+
+                <div class="catalog-grid" id="watchlist-container">
+                    <!-- Watchlist items injected via JS -->
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Details / Recommendation Modal -->
+    <div id="details-modal" class="custom-modal">
+        <div class="modal-content">
+            <button class="close-modal"><i class="fas fa-times"></i></button>
+            <div class="modal-body">
+                <div class="movie-details-hero">
+                    <div class="md-info">
+                        <span class="md-type badge-type" id="md-type">Movie</span>
+                        <h2 id="md-title">Title</h2>
+                        <div class="md-meta mt-2">
+                            <span id="md-year"><i class="fas fa-calendar"></i> 2020</span>
+                            <span id="md-duration"><i class="fas fa-clock"></i> 120 min</span>
+                            <span id="md-rating" class="rating-badge">TV-MA</span>
+                        </div>
+                        <p id="md-desc" class="md-desc mt-3">Description goes here.</p>
+                        
+                        <div class="md-credits mt-3">
+                            <p><strong>Cast:</strong> <span id="md-cast">Actor 1, Actor 2</span></p>
+                            <p><strong>Director:</strong> <span id="md-director">Director Name</span></p>
+                            <p><strong>Genres:</strong> <span id="md-genres">Action, Thriller</span></p>
+                        </div>
+
+                        <div class="md-actions mt-4">
+                            <button id="md-play-btn" class="btn btn-primary" style="margin-right: 15px;"><i class="fas fa-play"></i> Play Trailer</button>
+                            <button id="md-watchlist-btn" class="btn btn-secondary"><i class="fas fa-plus"></i> Add to Watchlist</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- NEW: Reviews Section -->
+                <div class="reviews-section mt-5" id="reviews-container">
+                    <h3><i class="fas fa-star" style="color: #f5b50a;"></i> User Reviews <span id="md-avg-rating" style="font-size: 1.2rem; color: #ccc;"></span></h3>
+                    <div class="reviews-list mt-3" id="md-reviews-list">
+                        <!-- Reviews injected here -->
+                    </div>
+                </div>
+
+                <div class="recommendations-section mt-5">
+                    <h3>More Like This</h3>
+                    <div id="rec-loading" class="text-center" style="display: none;">
+                        <i class="fas fa-spinner fa-spin fa-2x"></i>
+                        <p>Finding similar titles...</p>
+                    </div>
+                    <div class="rec-grid" id="recommendations-container">
+                        <!-- Recs injected here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
